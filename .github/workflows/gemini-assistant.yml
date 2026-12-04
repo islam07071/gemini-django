@@ -1,0 +1,41 @@
+name: Gemini Repo Assistant
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Что спросить у ассистента Gemini?"
+        required: true
+        default: "Дай краткий чек-лист проверки Django-проекта перед сдачей СРО."
+
+jobs:
+  assistant:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install google-genai
+        run: pip install google-genai
+
+      - name: Run Gemini assistant
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          python -c '
+          import os
+          from google import genai
+
+          client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+          resp = client.models.generate_content(
+              model="gemini-2.5-flash",
+              contents=os.environ["PROMPT"],
+          )
+          print(resp.text)
+          '
